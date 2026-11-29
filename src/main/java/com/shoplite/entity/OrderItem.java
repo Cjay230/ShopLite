@@ -11,8 +11,10 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-// Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
-// TODO(partner): getSubtotal.
+/**
+ * One line of an order. unitPrice is copied from the product at checkout and never changes,
+ * so a later price change does not rewrite order history.
+ */
 @Entity
 @Table(name = "order_item")
 public class OrderItem {
@@ -43,6 +45,11 @@ public class OrderItem {
         this.product = product;
         this.quantity = quantity;
         this.unitPrice = unitPrice;
+    }
+
+    /** Uses the price paid (unitPrice), not the product's current price. */
+    public BigDecimal getSubtotal() {
+        return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 
     public Long getId() {

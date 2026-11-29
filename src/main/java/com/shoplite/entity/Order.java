@@ -1,5 +1,6 @@
 package com.shoplite.entity;
 
+import com.shoplite.exception.BusinessRuleException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,8 +20,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-// Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
-// TODO(partner): addItem, calculateTotal, ship, cancel.
+/**
+ * A placed order. There is no setStatus and no setTotal: the status only changes through
+ * ship() and cancel(), and the total only through calculateTotal() (encapsulation).
+ */
 @Entity
 @Table(name = "orders")
 public class Order {
@@ -54,6 +57,35 @@ public class Order {
         this.customer = customer;
         this.status = OrderStatus.PLACED;
         this.createdAt = LocalDateTime.now();
+    }
+
+    public void addItem(OrderItem item) {
+        items.add(item);
+    }
+
+    /** Sum of the line subtotals with BigDecimal.add, stored so history never depends on current prices. */
+    public void calculateTotal() {
+        this.total = items.stream()
+                .map(OrderItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void ship() {
+        transitionTo(OrderStatus.SHIPPED, "shipped");
+    }
+
+    /** Only changes the status. Putting stock back is the service's job, in the same transaction. */
+    public void cancel() {
+        transitionTo(OrderStatus.CANCELLED, "cancelled");
+    }
+
+    private void transitionTo(OrderStatus next, String verb) {
+        if (!status.canTransitionTo(next)) {
+            throw new BusinessRuleException(String.format(
+                    "Order %d cannot be %s: its status is %s (only PLACED orders can be %s)",
+                    id, verb, status, verb));
+        }
+        this.status = next;
     }
 
     public Long getId() {
