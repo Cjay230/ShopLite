@@ -100,4 +100,4 @@ The core version is intentionally one application. If ShopLite grew, the package
 | Member | Work |
 | --- | --- |
 | Carla Jaffal | Project setup and shared entities; error system (`ApiException` hierarchy, `GlobalExceptionHandler`, `ApiError`); categories and products (9 endpoints) with search, pagination and sorting; safe deletes; demo data; shared test base and catalog tests (rules 2, 7, 8); Postman collection; README |
-| _Partner name_ | Customers, cart, checkout and orders (12 endpoints); cart, order and order-status logic; tests for rules 1, 3, 4, 5, 6 |
+| Yusuf Thaalby | Customers, cart, checkout and orders (12 endpoints); cart, order and order-status logic; tests for rules 1, 3, 4, 5, 6 |
