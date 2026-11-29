@@ -19,7 +19,7 @@ Split: Carla owns **Catalog + Errors + Postman + README** (9 endpoints). Partner
 
 ### Step 0.1 — Repo setup
 
-- start.spring.io: **Maven**, **Java 17**, latest stable **Spring Boot 3.x**, group `com.shoplite`, artifact `shoplite`.
+- **Maven** (wrapper `./mvnw`, Maven 3.9.16), **Java 17**, **Spring Boot 3.5.16** (latest 3.x; start.spring.io only offers 4.x now, so the pom was written by hand), group `com.shoplite`, artifact `shoplite`.
 - Dependencies: **Spring Web**, **Spring Data JPA**, **Validation**, **H2 Database**. No Lombok: explicit getters and setters.
 - `application.properties`: H2 in-memory DB, `spring.jpa.open-in-view=false`, `spring.h2.console.enabled=true`.
 
@@ -65,7 +65,7 @@ All money fields are `BigDecimal` with `@Column(precision = 10, scale = 2)`. Eve
 
 - `ResourceNotFoundException(String message)` → 404
 - `BusinessRuleException(String message)` → 409
-- Both extend `RuntimeException`, so a throw inside `@Transactional` rolls everything back.
+- Both extend the abstract `ApiException extends RuntimeException`, which declares `abstract HttpStatus getStatus()`. The handler uses one `ApiException` handler and asks the exception for its status (inheritance + polymorphism). Unchecked, so a throw inside `@Transactional` rolls everything back.
 - Every error body: `{ "status": 409, "error": "Conflict", "message": "Not enough stock for 'Mouse': requested 5, available 2", "path": "/api/customers/1/checkout" }`
 - Messages are specific: name the product, the id, the numbers.
 
@@ -75,7 +75,7 @@ All money fields are `BigDecimal` with `@Column(precision = 10, scale = 2)`. Eve
 | --- | --- |
 | CategoryRequest / CategoryResponse | `name` / `id, name` |
 | ProductRequest / ProductResponse | `name, description, price, stockQuantity, categoryId` / `id, name, description, price, stockQuantity, categoryId, categoryName` |
-| PageResponse<T> | `content, page, size, totalElements, totalPages` |
+| PageResponse<T> | `content, page, size, totalElements, totalPages`; built with static factory `PageResponse.from(Page<E>, Function<E, T>)` |
 | CustomerRequest / CustomerResponse | `fullName, email` / `id, fullName, email` |
 | AddCartItemRequest / UpdateCartItemRequest | `productId, quantity` / `quantity` |
 | CartResponse, CartLineResponse | `customerId, items, total` ; `productId, productName, unitPrice, quantity, subtotal` |
