@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,6 +17,7 @@ import java.util.List;
 // Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
 // TODO(partner): addItem, updateQuantity, removeItem, clear, getTotal.
 @Entity
+@Table(name = "cart")
 public class Cart {
 
     @Id
