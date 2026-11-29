@@ -8,8 +8,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
-// TODO(partner): getSubtotal, increaseQuantity.
+import java.math.BigDecimal;
+
+/** One line of a cart. Its price is never stored: it always uses the product's current price. */
 @Entity
 @Table(name = "cart_item")
 public class CartItem {
@@ -36,6 +37,21 @@ public class CartItem {
         this.cart = cart;
         this.product = product;
         this.quantity = quantity;
+    }
+
+    /** Server-side calculation: current product price x quantity, exact BigDecimal arithmetic. */
+    public BigDecimal getSubtotal() {
+        return product.getPrice().multiply(BigDecimal.valueOf(quantity));
+    }
+
+    /** Used when the same product is added again: the line grows instead of being duplicated. */
+    public void increaseQuantity(int amount) {
+        this.quantity += amount;
+    }
+
+    /** Package-private: only Cart changes a line's quantity, after it has checked stock. */
+    void changeQuantity(int newQuantity) {
+        this.quantity = newQuantity;
     }
 
     public Long getId() {
