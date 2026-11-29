@@ -1,5 +1,6 @@
 package com.shoplite.entity;
 
+import com.shoplite.exception.BusinessRuleException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -50,6 +51,33 @@ public class Order {
         this.customer = customer;
         this.status = OrderStatus.PLACED;
         this.createdAt = LocalDateTime.now();
+    }
+
+    public void addItem(OrderItem item) {
+        items.add(item);
+    }
+
+    public void calculateTotal() {
+        this.total = items.stream()
+                .map(OrderItem::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public void ship() {
+        transitionTo(OrderStatus.SHIPPED, "shipped");
+    }
+
+    public void cancel() {
+        transitionTo(OrderStatus.CANCELLED, "cancelled");
+    }
+
+    private void transitionTo(OrderStatus next, String verb) {
+        if (!status.canTransitionTo(next)) {
+            throw new BusinessRuleException(String.format(
+                    "Order %d cannot be %s: its status is %s (only PLACED orders can be %s)",
+                    id, verb, status, verb));
+        }
+        this.status = next;
     }
 
     public Long getId() {
