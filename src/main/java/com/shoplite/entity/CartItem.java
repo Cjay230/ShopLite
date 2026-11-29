@@ -6,10 +6,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 // Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
 // TODO(partner): getSubtotal, increaseQuantity.
 @Entity
+@Table(name = "cart_item")
 public class CartItem {
 
     @Id

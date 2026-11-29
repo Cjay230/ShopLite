@@ -5,9 +5,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 // Phase 0 stub (fields per CLAUDE.md contract). Owner: partner.
 @Entity
+@Table(name = "customer")
 public class Customer {
 
     @Id
