@@ -11,7 +11,7 @@ Requirements: JDK 17 or newer. Maven is not needed; the wrapper downloads it.
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
-- Web interface (bonus): `http://localhost:8080/`
+- Web interface (bonus): the shop at `http://localhost:8080/` and the admin page at `http://localhost:8080/admin.html`
 - API: `http://localhost:8080/api/...`
 - H2 console: `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:shoplite`, user `sa`, empty password)
 - Demo data is loaded at startup: 3 categories and 8 products (the USB-C Hub has stock 2, handy for the out-of-stock demo).

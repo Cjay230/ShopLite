@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLite Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav>
+    <div class="wrap">
+      <a class="logo" href="admin.html">Shop<span>Lite</span><small>Admin</small></a>
+      <div class="links">
+        <a href="#categories-section">Categories</a>
+        <a href="#products-section">Products</a>
+        <a class="cart-link" href="index.html">Back to shop</a>
+      </div>
+    </div>
+  </nav>
+
+  <p id="message" role="status"></p>
+
+  <main class="wrap">
+    <section id="categories-section">
+      <div class="section-head">
+        <h2>Categories</h2>
+        <span class="muted">A category that still has products cannot be deleted</span>
+      </div>
+      <div class="panel">
+        <form id="categoryForm" class="row admin-form">
+          <input id="categoryName" placeholder="New category name" required>
+          <button>Add category</button>
+        </form>
+        <table class="admin-table">
+          <thead>
+            <tr><th>Name</th><th></th></tr>
+          </thead>
+          <tbody id="categories"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="products-section">
+      <div class="section-head">
+        <h2>Products</h2>
+        <span class="muted" id="pageInfo"></span>
+      </div>
+      <div class="panel">
+        <form id="productForm" class="row admin-form">
+          <input id="productName" placeholder="Product name" required>
+          <input id="productDescription" placeholder="Description">
+          <input id="productPrice" type="number" step="0.01" min="0" placeholder="Price" required>
+          <input id="productStock" type="number" min="0" placeholder="Stock" required>
+          <select id="productCategory" required></select>
+          <button>Add product</button>
+        </form>
+        <table class="admin-table">
+          <thead>
+            <tr><th>Name</th><th>Description</th><th>Price</th><th>Stock</th><th>Category</th><th></th></tr>
+          </thead>
+          <tbody id="products"></tbody>
+        </table>
+        <div class="row pager">
+          <button class="light" id="prevPage">Previous</button>
+          <button class="light" id="nextPage">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>ShopLite &middot; Admin &middot; <a href="index.html">Back to shop</a></footer>
+
+  <script>
+    const message = document.querySelector('#message');
+    let categories = [];
+    let page = 0;
+    let totalPages = 1;
+    let messageTimer;
+
+    function show(text, ok) {
+      message.textContent = text;
+      message.className = ok ? 'ok' : 'error';
+      clearTimeout(messageTimer);
+      messageTimer = setTimeout(() => message.className = '', 4000);
+    }
+
+    async function api(method, url, data) {
+      const options = { method };
+      if (data) {
+        options.headers = { 'Content-Type': 'application/json' };
+        options.body = JSON.stringify(data);
+      }
+      const response = await fetch(url, options);
+      if (response.status === 204) return null;
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || `HTTP ${response.status}`);
+      return body;
+    }
+
+    async function run(action, okText) {
+      try {
+        await action();
+        show(okText, true);
+        return true;
+      } catch (err) {
+        show(err.message, false);
+        return false;
+      }
+    }
+
+    function input(value, type) {
+      const el = document.createElement('input');
+      el.value = value ?? '';
+      if (type) el.type = type;
+      return el;
+    }
+
+    function button(text, onClick, className) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      if (className) b.className = className;
+      b.onclick = onClick;
+      return b;
+    }
+
+    function categorySelect(selectedId) {
+      const select = document.createElement('select');
+      for (const c of categories) {
+        select.append(new Option(c.name, c.id));
+      }
+      if (selectedId) select.value = selectedId;
+      return select;
+    }
+
+    function td(...children) {
+      const cell = document.createElement('td');
+      cell.append(...children);
+      return cell;
+    }
+
+    async function loadCategories() {
+      categories = await api('GET', '/api/categories');
+      const table = document.querySelector('#categories');
+      table.replaceChildren();
+      for (const c of categories) {
+        const tr = document.createElement('tr');
+        const name = input(c.name);
+        const actions = td(
+          button('Save', async () => {
+            if (await run(() => api('PUT', `/api/categories/${c.id}`, { name: name.value }), 'Category renamed')) {
+              await loadCategories();
+              await loadProducts();
+            }
+          }),
+          ' ',
+          button('Delete', async () => {
+            if (await run(() => api('DELETE', `/api/categories/${c.id}`), `Category '${c.name}' deleted`)) {
+              await loadCategories();
+            }
+          }, 'danger')
+        );
+        actions.className = 'actions';
+        tr.append(td(name), actions);
+        table.append(tr);
+      }
+      const productCategory = document.querySelector('#productCategory');
+      productCategory.replaceChildren(...categories.map(c => new Option(c.name, c.id)));
+    }
+
+    async function loadProducts() {
+      const result = await api('GET', `/api/products?page=${page}&size=10&sort=id,asc`);
+      totalPages = Math.max(result.totalPages, 1);
+      document.querySelector('#pageInfo').textContent =
+        `${result.totalElements} products · page ${result.page + 1} of ${totalPages}`;
+
+      const table = document.querySelector('#products');
+      table.replaceChildren();
+      for (const p of result.content) {
+        const tr = document.createElement('tr');
+        const name = input(p.name);
+        const description = input(p.description);
+        const price = input(p.price, 'number');
+        price.step = '0.01';
+        price.min = '0';
+        const stock = input(p.stockQuantity, 'number');
+        stock.min = '0';
+        const category = categorySelect(p.categoryId);
+
+        const actions = td(
+          button('Save', async () => {
+            if (await run(() => api('PUT', `/api/products/${p.id}`, {
+              name: name.value,
+              description: description.value,
+              price: Number(price.value),
+              stockQuantity: Number(stock.value),
+              categoryId: Number(category.value)
+            }), `'${name.value}' saved`)) {
+              await loadProducts();
+            }
+          }),
+          ' ',
+          button('Delete', async () => {
+            if (await run(() => api('DELETE', `/api/products/${p.id}`), `'${p.name}' deleted`)) {
+              await loadProducts();
+            }
+          }, 'danger')
+        );
+        actions.className = 'actions';
+        tr.append(td(name), td(description), td(price), td(stock), td(category), actions);
+        table.append(tr);
+      }
+    }
+
+    document.querySelector('#categoryForm').onsubmit = async (event) => {
+      event.preventDefault();
+      if (await run(() => api('POST', '/api/categories', { name: document.querySelector('#categoryName').value }), 'Category added')) {
+        event.target.reset();
+        await loadCategories();
+      }
+    };
+
+    document.querySelector('#productForm').onsubmit = async (event) => {
+      event.preventDefault();
+      if (await run(() => api('POST', '/api/products', {
+        name: document.querySelector('#productName').value,
+        description: document.querySelector('#productDescription').value,
+        price: Number(document.querySelector('#productPrice').value),
+        stockQuantity: Number(document.querySelector('#productStock').value),
+        categoryId: Number(document.querySelector('#productCategory').value)
+      }), 'Product added')) {
+        event.target.reset();
+        await loadProducts();
+      }
+    };
+
+    document.querySelector('#prevPage').onclick = async () => {
+      if (page > 0) {
+        page--;
+        await loadProducts();
+      }
+    };
+
+    document.querySelector('#nextPage').onclick = async () => {
+      if (page < totalPages - 1) {
+        page++;
+        await loadProducts();
+      }
+    };
+
+    (async () => {
+      try {
+        await loadCategories();
+        await loadProducts();
+      } catch (err) {
+        show(err.message, false);
+      }
+    })();
+  </script>
+</body>
+</html>

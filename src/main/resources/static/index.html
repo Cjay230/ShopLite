@@ -4,124 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ShopLite</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-      color: #1f2a24;
-      background: #fbf7f2;
-    }
-    a { color: inherit; text-decoration: none; }
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 1.2rem; }
-
-    .announce { background: #1e5b48; color: #fff; text-align: center; font-size: .85rem; padding: .45rem; letter-spacing: .5px; }
-    nav { background: #fff; border-bottom: 1px solid #eee4d8; position: sticky; top: 0; z-index: 10; }
-    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 1rem; }
-    .logo { font-size: 1.5rem; font-weight: 800; letter-spacing: -.5px; }
-    .logo span { color: #ff6b5b; }
-    .links { display: flex; gap: 1.4rem; align-items: center; font-weight: 600; font-size: .95rem; }
-    .links a:hover { color: #ff6b5b; }
-    .cart-link { background: #1f2a24; color: #fff; padding: .45rem 1rem; border-radius: 999px; }
-    .cart-link:hover { color: #fff !important; background: #ff6b5b; }
-
-    .hero { background: linear-gradient(120deg, #ffe1d6 0%, #fff3e0 50%, #e3f1ea 100%); }
-    .hero .wrap { display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding-top: 3.5rem; padding-bottom: 3.5rem; flex-wrap: wrap; }
-    .hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.05; margin: 0 0 1rem; letter-spacing: -1.5px; max-width: 560px; }
-    .hero p { font-size: 1.1rem; color: #4b5a52; margin: 0 0 1.6rem; max-width: 480px; }
-    .hero-art { font-size: 6rem; display: grid; grid-template-columns: repeat(2, auto); gap: .5rem 1.2rem; }
-    .btn-big { display: inline-block; background: #1f2a24; color: #fff; padding: .9rem 1.8rem; border-radius: 999px; font-weight: 700; }
-    .btn-big:hover { background: #ff6b5b; }
-
-    main { padding: 2.5rem 0 4rem; }
-    section { margin-bottom: 3rem; }
-    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-    h2 { font-size: 1.8rem; margin: 0; letter-spacing: -.5px; }
-    .muted { color: #7d8a83; }
-
-    input, select {
-      padding: .6rem .8rem;
-      border: 1.5px solid #e3d9cc;
-      border-radius: 10px;
-      background: #fff;
-      font: inherit;
-      color: inherit;
-    }
-    input:focus, select:focus { outline: none; border-color: #1e5b48; }
-    button {
-      padding: .6rem 1.1rem;
-      border: none;
-      border-radius: 999px;
-      background: #1f2a24;
-      color: #fff;
-      font: inherit;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { background: #ff6b5b; }
-    button.light { background: #fff; color: #1f2a24; border: 1.5px solid #e3d9cc; }
-    button.light:hover { border-color: #ff6b5b; color: #ff6b5b; background: #fff; }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-
-    .filters { background: #fff; border-radius: 16px; padding: 1rem; border: 1px solid #eee4d8; margin-bottom: 1.4rem; }
-    .filters input, .filters select { flex: 1 1 140px; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.3rem; }
-    .product { background: #fff; border-radius: 18px; overflow: hidden; border: 1px solid #eee4d8; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
-    .product:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(31, 42, 36, .12); }
-    .thumb { height: 170px; display: flex; align-items: center; justify-content: center; font-size: 4.5rem; }
-    .info { padding: 1rem; display: flex; flex-direction: column; gap: .35rem; flex: 1; }
-    .tag { align-self: flex-start; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: #1e5b48; background: #e3f1ea; padding: .2rem .6rem; border-radius: 999px; }
-    .name { font-weight: 700; font-size: 1.05rem; }
-    .price { font-size: 1.25rem; font-weight: 800; }
-    .stock { font-size: .85rem; color: #7d8a83; }
-    .stock.low { color: #d9473a; font-weight: 700; }
-    .buy { display: flex; gap: .5rem; margin-top: auto; padding-top: .6rem; }
-    .buy input { width: 4.2rem; }
-    .buy button { flex: 1; }
-    .pager { justify-content: center; margin-top: 1.5rem; }
-    #pageInfo { margin: 0 .8rem; color: #7d8a83; }
-
-    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
-    .panel { background: #fff; border-radius: 18px; border: 1px solid #eee4d8; padding: 1.4rem; overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: .6rem .4rem; border-bottom: 1px solid #f1ebe2; }
-    th { font-size: .8rem; text-transform: uppercase; letter-spacing: .6px; color: #7d8a83; }
-    td input[type=number] { width: 4rem; }
-    .total { display: flex; justify-content: space-between; font-size: 1.3rem; font-weight: 800; margin: 1rem 0; }
-    #checkoutButton { width: 100%; padding: .9rem; font-size: 1.05rem; background: #ff6b5b; }
-    #checkoutButton:hover { background: #1f2a24; }
-
-    .order { border: 1px solid #eee4d8; border-radius: 14px; padding: .9rem 1rem; margin-bottom: .8rem; }
-    .order-top { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; font-weight: 700; }
-    .status { font-size: .75rem; padding: .2rem .6rem; border-radius: 999px; font-weight: 700; }
-    .status.PLACED { background: #fff1cc; color: #8a6200; }
-    .status.SHIPPED { background: #e3f1ea; color: #1e5b48; }
-    .status.CANCELLED { background: #fde2df; color: #b0352a; }
-    .order ul { margin: .5rem 0; padding-left: 1.2rem; color: #4b5a52; }
-
-    details.admin { background: #fff; border-radius: 18px; border: 1px solid #eee4d8; padding: 1rem 1.4rem; }
-    details.admin summary { cursor: pointer; font-weight: 800; font-size: 1.2rem; }
-    details.admin form { margin-top: 1rem; }
-
-    #message { position: fixed; right: 1.2rem; bottom: 1.2rem; max-width: 360px; padding: .9rem 1.2rem; border-radius: 14px; font-weight: 600; display: none; z-index: 20; box-shadow: 0 10px 30px rgba(0, 0, 0, .15); }
-    #message.ok { display: block; background: #1e5b48; color: #fff; }
-    #message.error { display: block; background: #d9473a; color: #fff; }
-
-    footer { background: #1f2a24; color: #c9d3cd; text-align: center; padding: 1.6rem; font-size: .9rem; }
-
-    @media (max-width: 760px) {
-      .two { grid-template-columns: 1fr; }
-      .links a:not(.cart-link) { display: none; }
-      .hero-art { font-size: 4rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="announce">Free shipping on every order this week</div>
   <nav>
     <div class="wrap">
-      <a class="logo" href="#">Shop<span>Lite</span></a>
+      <a class="logo" href="index.html">Shop<span>Lite</span></a>
       <div class="links">
         <a href="#shop">Shop</a>
         <a href="#orders-section">Orders</a>
@@ -212,31 +101,9 @@
         </div>
       </section>
     </div>
-
-    <details class="admin">
-      <summary>Manage catalog</summary>
-      <form id="categoryForm" class="row">
-        <input id="categoryName" placeholder="New category name" required>
-        <button>Add category</button>
-      </form>
-      <form id="productForm" class="row">
-        <input id="productName" placeholder="Product name" required>
-        <input id="productDescription" placeholder="Description">
-        <input id="productPrice" type="number" step="0.01" placeholder="Price" required>
-        <input id="productStock" type="number" placeholder="Stock" required>
-        <select id="productCategory" required></select>
-        <button>Add product</button>
-      </form>
-      <table style="margin-top: 1rem;">
-        <thead>
-          <tr><th>Category</th><th></th></tr>
-        </thead>
-        <tbody id="categories"></tbody>
-      </table>
-    </details>
   </main>
 
-  <footer>ShopLite &middot; EECE 332 project</footer>
+  <footer>ShopLite &middot; EECE 332 project &middot; <a href="admin.html">Admin</a></footer>
 
   <script>
     const message = document.querySelector('#message');
@@ -337,35 +204,10 @@
     async function loadCategories() {
       const categories = await api('GET', '/api/categories');
       const search = document.querySelector('#searchCategory');
-      const productCategory = document.querySelector('#productCategory');
-      const table = document.querySelector('#categories');
-      const selected = search.value;
       search.replaceChildren(new Option('All categories', ''));
-      productCategory.replaceChildren();
-      table.replaceChildren();
       for (const c of categories) {
         search.append(new Option(c.name, c.id));
-        productCategory.append(new Option(c.name, c.id));
-        const tr = document.createElement('tr');
-        const actions = document.createElement('td');
-        actions.className = 'row';
-        actions.append(
-          button('Rename', async () => {
-            const name = prompt('New name:', c.name);
-            if (name === null) return;
-            await run(() => api('PUT', `/api/categories/${c.id}`, { name }), 'Category renamed');
-            await loadCategories();
-            await loadProducts();
-          }, 'light'),
-          button('Delete', async () => {
-            await run(() => api('DELETE', `/api/categories/${c.id}`), 'Category deleted');
-            await loadCategories();
-          }, 'light')
-        );
-        tr.append(cell(c.name), actions);
-        table.append(tr);
       }
-      search.value = selected;
     }
 
     async function loadProducts() {
@@ -550,26 +392,6 @@
       } catch (err) {
         show(err.message, false);
       }
-    };
-
-    document.querySelector('#categoryForm').onsubmit = async (event) => {
-      event.preventDefault();
-      await run(() => api('POST', '/api/categories', { name: document.querySelector('#categoryName').value }), 'Category added');
-      event.target.reset();
-      await loadCategories();
-    };
-
-    document.querySelector('#productForm').onsubmit = async (event) => {
-      event.preventDefault();
-      await run(() => api('POST', '/api/products', {
-        name: document.querySelector('#productName').value,
-        description: document.querySelector('#productDescription').value,
-        price: Number(document.querySelector('#productPrice').value),
-        stockQuantity: Number(document.querySelector('#productStock').value),
-        categoryId: Number(document.querySelector('#productCategory').value)
-      }), 'Product added');
-      event.target.reset();
-      await loadProducts();
     };
 
     (async () => {
