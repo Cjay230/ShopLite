@@ -11,6 +11,7 @@ Requirements: JDK 17 or newer. Maven is not needed; the wrapper downloads it.
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 ```
 
+- Web interface (bonus): `http://localhost:8080/`
 - API: `http://localhost:8080/api/...`
 - H2 console: `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:mem:shoplite`, user `sa`, empty password)
 - Demo data is loaded at startup: 3 categories and 8 products (the USB-C Hub has stock 2, handy for the out-of-stock demo).
@@ -66,7 +67,7 @@ Every error body has the same four fields:
 | --- | --- |
 | Classes and objects | JPA entities in `entity`, one class per domain concept |
 | Encapsulation | No `setStatus` or `setTotal`: state changes only through methods such as `Product.decreaseStock`, `Order.ship`, `Order.cancel`. `Cart.getItems()` returns an unmodifiable list. |
-| Inheritance | `ResourceNotFoundException`, `BusinessRuleException`, `BadRequestException` extend `ApiException`; every test class extends `AbstractIntegrationTest` |
+| Inheritance | `ResourceNotFoundException`, `BusinessRuleException`, `BadRequestException` extend `ApiException`; every integration test class extends `AbstractIntegrationTest` (`OrderTest` is a plain unit test) |
 | Abstract classes | `ApiException` (abstract `getStatus()`), `AbstractIntegrationTest` |
 | Polymorphism | `GlobalExceptionHandler.handleApiException` calls `ex.getStatus()` without knowing the concrete subclass |
 | Interfaces | Spring Data repositories, `JpaSpecificationExecutor`, `Specification` (functional interface, lambdas in `ProductSpecifications`), `CommandLineRunner` |

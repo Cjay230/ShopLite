@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLite</title>
+  <style>
+    body { font-family: sans-serif; max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem; color: #222; }
+    h1 { margin-bottom: 0; }
+    h2 { border-bottom: 1px solid #ccc; padding-bottom: .3rem; margin-top: 2rem; }
+    section { margin-bottom: 1rem; }
+    input, select, button { padding: .4rem; margin: .2rem; }
+    button { cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin-top: .5rem; }
+    th, td { border: 1px solid #ddd; padding: .4rem; text-align: left; }
+    th { background: #f3f3f3; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+    .muted { color: #777; }
+    .total { font-weight: bold; margin-top: .5rem; }
+    #message { padding: .6rem; border-radius: 4px; display: none; }
+    #message.ok { display: block; background: #e6f4e6; color: #1d5e1d; }
+    #message.error { display: block; background: #fbe7e7; color: #8a1f1f; }
+    .order { border: 1px solid #ddd; padding: .6rem; margin: .6rem 0; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>ShopLite</h1>
+  <p class="muted">Simple web interface for the ShopLite REST API.</p>
+  <p id="message" role="status"></p>
+
+  <h2>Customer</h2>
+  <section class="row">
+    <label>Current customer:
+      <select id="customerSelect"></select>
+    </label>
+  </section>
+  <form id="customerForm" class="row">
+    <input id="fullName" placeholder="Full name" required>
+    <input id="email" type="email" placeholder="Email" required>
+    <button>Register</button>
+  </form>
+
+  <h2>Products</h2>
+  <form id="searchForm" class="row">
+    <input id="searchName" placeholder="Name contains">
+    <select id="searchCategory"><option value="">All categories</option></select>
+    <input id="minPrice" type="number" step="0.01" placeholder="Min price">
+    <input id="maxPrice" type="number" step="0.01" placeholder="Max price">
+    <select id="sort">
+      <option value="id,asc">Default order</option>
+      <option value="price,asc">Price: low to high</option>
+      <option value="price,desc">Price: high to low</option>
+      <option value="name,asc">Name: A to Z</option>
+    </select>
+    <button>Search</button>
+  </form>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Add to cart</th></tr>
+    </thead>
+    <tbody id="products"></tbody>
+  </table>
+  <div class="row">
+    <button id="prevPage">Previous</button>
+    <span id="pageInfo"></span>
+    <button id="nextPage">Next</button>
+  </div>
+
+  <h2>Cart</h2>
+  <table>
+    <thead>
+      <tr><th>Product</th><th>Unit price</th><th>Quantity</th><th>Subtotal</th><th></th></tr>
+    </thead>
+    <tbody id="cart"></tbody>
+  </table>
+  <p class="total" id="cartTotal"></p>
+  <button id="checkoutButton">Checkout</button>
+
+  <h2>My orders</h2>
+  <div id="orders"></div>
+
+  <h2>Manage catalog</h2>
+  <form id="categoryForm" class="row">
+    <input id="categoryName" placeholder="New category name" required>
+    <button>Add category</button>
+  </form>
+  <form id="productForm" class="row">
+    <input id="productName" placeholder="Product name" required>
+    <input id="productDescription" placeholder="Description">
+    <input id="productPrice" type="number" step="0.01" placeholder="Price" required>
+    <input id="productStock" type="number" placeholder="Stock" required>
+    <select id="productCategory" required></select>
+    <button>Add product</button>
+  </form>
+  <table>
+    <thead>
+      <tr><th>Category</th><th></th></tr>
+    </thead>
+    <tbody id="categories"></tbody>
+  </table>
+
+  <script>
+    const message = document.querySelector('#message');
+    const customerSelect = document.querySelector('#customerSelect');
+    let page = 0;
+    let totalPages = 1;
+
+    function show(text, ok) {
+      message.textContent = text;
+      message.className = ok ? 'ok' : 'error';
+    }
+
+    function money(value) {
+      return Number(value).toFixed(2);
+    }
+
+    async function api(method, url, data) {
+      const options = { method };
+      if (data) {
+        options.headers = { 'Content-Type': 'application/json' };
+        options.body = JSON.stringify(data);
+      }
+      const response = await fetch(url, options);
+      if (response.status === 204) return null;
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || `HTTP ${response.status}`);
+      return body;
+    }
+
+    function customerId() {
+      return customerSelect.value;
+    }
+
+    function cell(text) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      return td;
+    }
+
+    function button(text, onClick) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.type = 'button';
+      b.onclick = onClick;
+      return b;
+    }
+
+    async function loadCustomers(selectId) {
+      const customers = await api('GET', '/api/customers');
+      customerSelect.replaceChildren();
+      if (customers.length === 0) {
+        const option = document.createElement('option');
+        option.textContent = 'Register a customer first';
+        option.value = '';
+        customerSelect.append(option);
+      }
+      for (const c of customers) {
+        const option = document.createElement('option');
+        option.value = c.id;
+        option.textContent = `${c.fullName} (${c.email})`;
+        customerSelect.append(option);
+      }
+      if (selectId) customerSelect.value = selectId;
+      await loadCart();
+      await loadOrders();
+    }
+
+    async function loadCategories() {
+      const categories = await api('GET', '/api/categories');
+      const search = document.querySelector('#searchCategory');
+      const productCategory = document.querySelector('#productCategory');
+      const table = document.querySelector('#categories');
+      const selected = search.value;
+      search.replaceChildren(new Option('All categories', ''));
+      productCategory.replaceChildren();
+      table.replaceChildren();
+      for (const c of categories) {
+        search.append(new Option(c.name, c.id));
+        productCategory.append(new Option(c.name, c.id));
+        const tr = document.createElement('tr');
+        const actions = document.createElement('td');
+        actions.append(
+          button('Rename', async () => {
+            const name = prompt('New name:', c.name);
+            if (name === null) return;
+            await run(() => api('PUT', `/api/categories/${c.id}`, { name }), 'Category renamed');
+            await loadCategories();
+            await loadProducts();
+          }),
+          button('Delete', async () => {
+            await run(() => api('DELETE', `/api/categories/${c.id}`), 'Category deleted');
+            await loadCategories();
+          })
+        );
+        tr.append(cell(c.name), actions);
+        table.append(tr);
+      }
+      search.value = selected;
+    }
+
+    async function loadProducts() {
+      const params = new URLSearchParams({ page, size: 5, sort: document.querySelector('#sort').value });
+      const name = document.querySelector('#searchName').value.trim();
+      const category = document.querySelector('#searchCategory').value;
+      const min = document.querySelector('#minPrice').value;
+      const max = document.querySelector('#maxPrice').value;
+      if (name) params.set('name', name);
+      if (category) params.set('categoryId', category);
+      if (min) params.set('minPrice', min);
+      if (max) params.set('maxPrice', max);
+
+      const result = await api('GET', `/api/products?${params}`);
+      totalPages = Math.max(result.totalPages, 1);
+      document.querySelector('#pageInfo').textContent =
+        `Page ${result.page + 1} of ${totalPages} (${result.totalElements} products)`;
+
+      const table = document.querySelector('#products');
+      table.replaceChildren();
+      for (const p of result.content) {
+        const tr = document.createElement('tr');
+        const add = document.createElement('td');
+        const qty = document.createElement('input');
+        qty.type = 'number';
+        qty.min = 1;
+        qty.value = 1;
+        qty.style.width = '4rem';
+        add.append(qty, button('Add', async () => {
+          if (!customerId()) return show('Register or select a customer first', false);
+          await run(() => api('POST', `/api/customers/${customerId()}/cart/items`,
+            { productId: p.id, quantity: Number(qty.value) }), `${p.name} added to cart`);
+          await loadCart();
+        }));
+        tr.append(cell(p.name), cell(p.categoryName), cell(money(p.price)), cell(p.stockQuantity), add);
+        table.append(tr);
+      }
+    }
+
+    async function loadCart() {
+      const table = document.querySelector('#cart');
+      const total = document.querySelector('#cartTotal');
+      table.replaceChildren();
+      total.textContent = '';
+      if (!customerId()) return;
+      const cart = await api('GET', `/api/customers/${customerId()}/cart`);
+      if (cart.items.length === 0) {
+        const tr = document.createElement('tr');
+        const td = cell('Your cart is empty');
+        td.colSpan = 5;
+        tr.append(td);
+        table.append(tr);
+      }
+      for (const line of cart.items) {
+        const tr = document.createElement('tr');
+        const qtyCell = document.createElement('td');
+        const qty = document.createElement('input');
+        qty.type = 'number';
+        qty.min = 1;
+        qty.value = line.quantity;
+        qty.style.width = '4rem';
+        qtyCell.append(qty, button('Update', async () => {
+          await run(() => api('PUT', `/api/customers/${customerId()}/cart/items/${line.productId}`,
+            { quantity: Number(qty.value) }), 'Quantity updated');
+          await loadCart();
+        }));
+        const remove = document.createElement('td');
+        remove.append(button('Remove', async () => {
+          await run(() => api('DELETE', `/api/customers/${customerId()}/cart/items/${line.productId}`), 'Removed from cart');
+          await loadCart();
+        }));
+        tr.append(cell(line.productName), cell(money(line.unitPrice)), qtyCell, cell(money(line.subtotal)), remove);
+        table.append(tr);
+      }
+      total.textContent = `Total: ${money(cart.total)}`;
+    }
+
+    async function loadOrders() {
+      const container = document.querySelector('#orders');
+      container.replaceChildren();
+      if (!customerId()) return;
+      const orders = await api('GET', `/api/customers/${customerId()}/orders`);
+      if (orders.length === 0) {
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.textContent = 'No orders yet';
+        container.append(p);
+      }
+      for (const order of orders) {
+        const div = document.createElement('div');
+        div.className = 'order';
+        const title = document.createElement('strong');
+        title.textContent = `Order #${order.id} | ${order.status} | ${new Date(order.createdAt).toLocaleString()} | Total ${money(order.total)}`;
+        const list = document.createElement('ul');
+        for (const line of order.items) {
+          const li = document.createElement('li');
+          li.textContent = `${line.productName}: ${line.quantity} x ${money(line.unitPrice)} = ${money(line.subtotal)}`;
+          list.append(li);
+        }
+        div.append(title, list);
+        if (order.status === 'PLACED') {
+          div.append(
+            button('Ship', async () => {
+              await run(() => api('POST', `/api/orders/${order.id}/ship`), `Order #${order.id} shipped`);
+              await loadOrders();
+            }),
+            button('Cancel', async () => {
+              await run(() => api('POST', `/api/orders/${order.id}/cancel`), `Order #${order.id} cancelled, stock restored`);
+              await loadOrders();
+              await loadProducts();
+            })
+          );
+        }
+        container.append(div);
+      }
+    }
+
+    async function run(action, okText) {
+      try {
+        await action();
+        show(okText, true);
+      } catch (err) {
+        show(err.message, false);
+      }
+    }
+
+    customerSelect.onchange = async () => {
+      await loadCart();
+      await loadOrders();
+    };
+
+    document.querySelector('#customerForm').onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        const customer = await api('POST', '/api/customers', {
+          fullName: document.querySelector('#fullName').value,
+          email: document.querySelector('#email').value
+        });
+        show(`Welcome, ${customer.fullName}`, true);
+        event.target.reset();
+        await loadCustomers(customer.id);
+      } catch (err) {
+        show(err.message, false);
+      }
+    };
+
+    document.querySelector('#searchForm').onsubmit = async (event) => {
+      event.preventDefault();
+      page = 0;
+      await run(loadProducts, 'Products loaded');
+    };
+
+    document.querySelector('#prevPage').onclick = async () => {
+      if (page > 0) {
+        page--;
+        await run(loadProducts, 'Products loaded');
+      }
+    };
+
+    document.querySelector('#nextPage').onclick = async () => {
+      if (page < totalPages - 1) {
+        page++;
+        await run(loadProducts, 'Products loaded');
+      }
+    };
+
+    document.querySelector('#checkoutButton').onclick = async () => {
+      if (!customerId()) return show('Register or select a customer first', false);
+      try {
+        const order = await api('POST', `/api/customers/${customerId()}/checkout`);
+        show(`Order #${order.id} placed, total ${money(order.total)}`, true);
+        await loadCart();
+        await loadOrders();
+        await loadProducts();
+      } catch (err) {
+        show(err.message, false);
+      }
+    };
+
+    document.querySelector('#categoryForm').onsubmit = async (event) => {
+      event.preventDefault();
+      await run(() => api('POST', '/api/categories', { name: document.querySelector('#categoryName').value }), 'Category added');
+      event.target.reset();
+      await loadCategories();
+    };
+
+    document.querySelector('#productForm').onsubmit = async (event) => {
+      event.preventDefault();
+      await run(() => api('POST', '/api/products', {
+        name: document.querySelector('#productName').value,
+        description: document.querySelector('#productDescription').value,
+        price: Number(document.querySelector('#productPrice').value),
+        stockQuantity: Number(document.querySelector('#productStock').value),
+        categoryId: Number(document.querySelector('#productCategory').value)
+      }), 'Product added');
+      event.target.reset();
+      await loadProducts();
+    };
+
+    (async () => {
+      try {
+        await loadCategories();
+        await loadProducts();
+        await loadCustomers();
+      } catch (err) {
+        show(err.message, false);
+      }
+    })();
+  </script>
+</body>
+</html>
